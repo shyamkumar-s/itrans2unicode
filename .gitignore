@@ -1,0 +1,56 @@
+# Byte-compiled / cached bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Packaging / distribution
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Test and type-checker caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+
+# Generated conversion output and font probe pages
+# (--probe writes an HTML page; -o writes converted text)
+probe*.html
+*.devanagari.txt
+*.tamil.txt
+*.telugu.txt
+*.kannada.txt
+*.malayalam.txt
+*.grantha.txt
+
+# Claude Code local settings (per-machine; .claude/settings.json is shared)
+.claude/settings.local.json
+
+# Editors and IDEs
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Windows / Linux desktop cruft
+Thumbs.db
+Desktop.ini
+.directory
