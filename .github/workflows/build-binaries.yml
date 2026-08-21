@@ -42,13 +42,13 @@ jobs:
       - name: Build with PyInstaller (Linux/macOS)
         if: runner.os != 'Windows'
         run: |
-          pyinstaller --clean --noconfirm --onefile --name itrans2unicode itrans2unicode.py
+          pyinstaller --clean --noconfirm --onefile --additional-hooks-dir=. --name itrans2unicode itrans2unicode.py
         shell: bash
 
       - name: Build with PyInstaller (Windows)
         if: runner.os == 'Windows'
         run: |
-          pyinstaller --clean --noconfirm --onefile --name itrans2unicode.exe itrans2unicode.py
+          pyinstaller --clean --noconfirm --onefile --additional-hooks-dir=. --name itrans2unicode.exe itrans2unicode.py
         shell: pwsh
 
       - name: List build output
