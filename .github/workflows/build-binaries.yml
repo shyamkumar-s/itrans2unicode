@@ -1,0 +1,72 @@
+name: Build self-contained binaries
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build on ${{ matrix.os }} (Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python-version: ["3.11"]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install build dependencies (Linux/macOS)
+        if: runner.os != 'Windows'
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyinstaller
+          if [ -f requirements.txt ]; then pip install -r requirements.txt || true; fi
+        shell: bash
+
+      - name: Install build dependencies (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyinstaller
+          if (Test-Path requirements.txt) { pip install -r requirements.txt }
+        shell: pwsh
+
+      - name: Build with PyInstaller (Linux/macOS)
+        if: runner.os != 'Windows'
+        run: |
+          pyinstaller --clean --noconfirm --onefile --name itrans2unicode itrans2unicode.py
+        shell: bash
+
+      - name: Build with PyInstaller (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          pyinstaller --clean --noconfirm --onefile --name itrans2unicode.exe itrans2unicode.py
+        shell: pwsh
+
+      - name: List build output
+        if: runner.os != 'Windows'
+        run: |
+          echo "Contents of dist/"
+          ls -la dist || true
+        shell: bash
+
+      - name: List build output (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          Write-Host "Contents of dist/"
+          Get-ChildItem -Path dist -Force -Recurse
+        shell: pwsh
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: itrans2unicode-${{ matrix.os }}-py${{ matrix.python-version }}
+          path: dist/*
