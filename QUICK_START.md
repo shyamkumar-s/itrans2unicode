@@ -105,7 +105,14 @@ Both ITRANS conventions work and can be mixed in the same string — ITRANS-99
 An uppercase `H` after `c`, `C`, `s` or `S` is read as if you had typed a
 lowercase one, so `paSHca` and `paShcha` are the same input.
 
-## Two things that surprise people
+## Three things that surprise people
+
+**Tamil e and o always come out long.** Sanskrit has only the long ones, so
+`ते` and `तॆ` are one syllable spelled two ways — but Tamil's `தென்` and `தே`
+are different words, and `aksharamukha` maps `E`/`O` onto the short `ெ`/`ொ`.
+Tamil output is therefore lengthened to `ே`/`ோ` whichever spelling you type:
+`dEva` and `deva` both give `தே₃வ`. `ai` and `au` are untouched. The other four
+scripts follow your input as typed.
 
 **Tamil output has subscript digits.** `₂ ₃ ₄` mark the aspirated and voiced
 stops that the Tamil script has no separate letters for — `ga` → `க₃`,
@@ -156,7 +163,7 @@ from itrans2unicode import itrans_to_script
 
 itrans_to_script("kR^iShNa", "Devanagari")      # 'कृष्ण'
 itrans_to_script("kR^iShNa", "Telugu")          # 'కృష్ణ'
-itrans_to_script("kR^iShNa", "Tamil")           # 'க்ருʼஷ்ண'
+itrans_to_script("kR^iShNa", "Tamil")           # 'க்௫ஷ்ண'
 itrans_to_script(r"ga\_Napa\'ti", "Telugu")     # 'గ॒ణప॑తి'
 itrans_to_script("hariH ..", "Tamil", danda=True)   # 'ஹரி꞉ ॥'
 ```

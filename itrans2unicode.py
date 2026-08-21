@@ -37,9 +37,18 @@ Tamil script, by contrast, historically merged all 4 stops in a row into a
 single letter (since Tamil phonology doesn't distinguish them), so writing
 Sanskrit accurately in Tamil requires the numeric-subscript convention
 (TamilSubScript) plus the 3 additional hand-built fixes from the earlier
-IAST->Tamil script (independent ṛ, geminated ga, and the custom anunasika-g
+IAST->Tamil script (vocalic ṛ, geminated ga, and the custom anunasika-g
 marker) -- all reused here unchanged, just re-pointed at the "Itrans" source
 scheme instead of "IAST".
+
+Tamil also needs one vowel fix the other scripts do not. Tamil distinguishes
+short e/o (kuṟil ெ ொ) from long e/o (neḍil ே ோ) phonemically, whereas Sanskrit
+has only the long ones -- so ते and तॆ are two Devanagari spellings of a single
+Sanskrit syllable, but தென் and தே are two different Tamil words. aksharamukha
+maps ITRANS "e"/"o" to the long forms but "E"/"O" (and "^e"/"^o") to the short
+ones, which silently changes the syllable when an e-text spells the ordinary
+long vowel with a capital. Tamil output is therefore always neḍil -- see
+_TAMIL_LENGTHEN_VOWELS below.
 
 VEDIC SWARAS
 ------------
@@ -181,24 +190,20 @@ _SWARA_CLASS = f"[{_SWARA_MARKS}]"
 # pick out the aspirated/voiced members of a varga row (ka/kha/ga/gha).
 _TAMIL_SUBSCRIPTS = "₂₃₄"  # ₂ ₃ ₄
 
-# 1) Independent vocalic-ṛ vowel (ऋ) -> ௫ (Tamil digit five, repurposed).
-#    aksharamukha renders vocalic ṛ as "ருʼ" whether it's independent or a
-#    matra; only the independent case is NOT preceded by a Tamil virama (்).
+# 1) Vocalic-ṛ vowel (ऋ) -> ௫ (Tamil digit five, repurposed).
+#    aksharamukha renders vocalic ṛ as the digraph "ருʼ" -- literally "ru" plus
+#    a modifier apostrophe -- in BOTH positions: as the independent vowel
+#    (RRiShi -> ருʼஷி) and as the matra on a consonant (kRRiShNa -> க்ருʼஷ்ண).
+#    Both are replaced by the single ௫ glyph, so the matra keeps only the
+#    preceding virama:  RRiShi -> ௫ஷி  and  kRRiShNa -> க்௫ஷ்ண.
 #
-#    Two things can land inside the "ருʼ" digraph and hide it from a naive
-#    match, so both are handled explicitly:
-#      a) a swara mark is emitted between "ரு" and the "ʼ" (RRi\_ -> ரு॒ʼ).
-#         The accent is captured so it can be carried across onto the ௫.
-#      b) for the voiced/aspirated stops, the virama that identifies the matra
-#         case is itself followed by a subscript digit (gRRi -> க்₃ருʼ). That
-#         pushes the virama out of reach of a single-character lookbehind and
-#         would otherwise make a matra be misread as an independent vowel.
-_INDEP_VOCALIC_R_PATTERN = re.compile(
-    "(?<!்)"                          # no virama immediately before...
-    f"(?<!்[{_TAMIL_SUBSCRIPTS}])"    # ...nor one behind a subscript digit
+#    A swara mark can land INSIDE the digraph, between "ரு" and the "ʼ"
+#    (RRi\_ -> ரு॒ʼ), which would hide it from a naive match. The accent is
+#    captured so it can be carried across onto the ௫.
+_VOCALIC_R_PATTERN = re.compile(
     f"ரு({_SWARA_CLASS}*)ʼ"  # ரு <swaras> ʼ
 )
-_INDEP_VOCALIC_R_GLYPH = "௫"  # ௫
+_VOCALIC_R_GLYPH = "௫"  # ௫
 
 # 2) Geminated voiced "ga+ga" cluster (ग्ग्) -> ꣴ (a single Vedic ligature),
 #    collapsing aksharamukha's default two-letter spelling. Any vowel sign
@@ -225,6 +230,34 @@ _TAMIL_SWARA_AFTER_SUBSCRIPT = re.compile(
     f"([{_TAMIL_SUBSCRIPTS}]+)({_SWARA_CLASS}+)"
 )
 
+# 4) e/o are always LONG (neḍil / dīrgha) in Tamil output.
+#    Sanskrit has exactly one e and one o, and both are long -- the short
+#    ऎ/ऒ pair exists in Devanagari only as an add-on for writing Dravidian
+#    languages, so "te" and "tE" are not a Sanskrit contrast at all: ते and
+#    तॆ are two spellings of the same syllable. Tamil is different. There the
+#    short/long distinction is real and phonemic (kuṟil தென் "then" vs neḍil
+#    தே "thē"), so the choice cannot be left to whichever ITRANS spelling the
+#    e-text happened to use.
+#
+#    That matters because aksharamukha reads the two spellings as a contrast:
+#    "e"/"o" give the long ே/ோ but "E"/"O" (and "^e"/"^o") give the SHORT
+#    ெ/ொ. A Vedic e-text that writes "tE" meaning the ordinary long e -- a
+#    natural assumption, since ITRANS uses capitals for the long a/i/u --
+#    therefore comes out as a Tamil kuṟil, i.e. a different syllable. Since no
+#    Sanskrit source can need the short vowel, we lengthen unconditionally
+#    rather than trying to guess intent per spelling: both the independent
+#    letters and the vowel signs are mapped up to their neḍil counterparts.
+#
+#    Only the plain e/o are affected. ஐ (ai) and ஔ (au) are single
+#    codepoints of their own here -- aksharamukha does not spell them as
+#    ெ + ா style two-part sequences -- so they cannot be caught by accident.
+_TAMIL_LENGTHEN_VOWELS = str.maketrans({
+    "எ": "ஏ",  # U+0B8E TAMIL LETTER E      -> U+0B8F TAMIL LETTER EE
+    "ஒ": "ஓ",  # U+0B92 TAMIL LETTER O      -> U+0B93 TAMIL LETTER OO
+    "ெ": "ே",  # U+0BC6 TAMIL VOWEL SIGN E  -> U+0BC7 TAMIL VOWEL SIGN EE
+    "ொ": "ோ",  # U+0BCA TAMIL VOWEL SIGN O  -> U+0BCB TAMIL VOWEL SIGN OO
+})
+
 
 def _relocate_tamil_swaras(text: str) -> str:
     """Move swara marks off Tamil subscript digits and back onto the letter."""
@@ -233,13 +266,21 @@ def _relocate_tamil_swaras(text: str) -> str:
     )
 
 
+def _lengthen_tamil_vowels(text: str) -> str:
+    """Map short (kuṟil) Tamil e/o onto their long (neḍil) counterparts."""
+    return text.translate(_TAMIL_LENGTHEN_VOWELS)
+
+
 def _convert_and_postprocess_tamil(text: str) -> str:
-    """Run aksharamukha (ITRANS->Tamil), then apply the ṛ/gemination/swara fixes."""
+    """Run aksharamukha (ITRANS->Tamil), then apply the ṛ/gemination/vowel/swara fixes."""
     raw = transliterate.process(
         SOURCE_SCHEME, "Tamil", text, post_options=["TamilSubScript"]
     )
-    raw = _INDEP_VOCALIC_R_PATTERN.sub(
-        lambda m: _INDEP_VOCALIC_R_GLYPH + m.group(1), raw
+    # Order-independent of the three fixes below: it rewrites vowels only,
+    # and none of their patterns pivot on a short-vs-long vowel distinction.
+    raw = _lengthen_tamil_vowels(raw)
+    raw = _VOCALIC_R_PATTERN.sub(
+        lambda m: _VOCALIC_R_GLYPH + m.group(1), raw
     )
     raw = _GEMINATED_GA_PATTERN.sub(lambda m: _GEMINATED_GA_GLYPH + m.group(1), raw)
     # Must come last: the two patterns above match on aksharamukha's own
@@ -372,8 +413,9 @@ def itrans_to_script(text: str, target: str, danda: bool = False) -> str:
     -------
     str
         The transliterated text. For Tamil this includes subscript digits
-        (₂/₃/₄) marking aspirated/voiced stops plus the ௫/ꣴ/ৼ overrides;
-        for Devanagari/Telugu/Kannada/Malayalam it's a direct native
+        (₂/₃/₄) marking aspirated/voiced stops plus the ௫/ꣴ/ৼ overrides, and
+        every e/o comes out as the long neḍil ே/ோ whichever ITRANS spelling
+        the input used; for Devanagari/Telugu/Kannada/Malayalam it's a direct
         conversion (their scripts already have distinct letters for every
         Sanskrit consonant, so no subscripts or overrides are needed there)
         plus the ग्ं marker rendering. Vedic swara marks are placed so that
@@ -473,10 +515,13 @@ def run_demo() -> None:
     for script in TARGET_SCRIPTS:
         print(f"  {script:<10} shiva -> {itrans_to_script('shiva', script)}")
 
-    print("\nIndependent vocalic-ṛ (ऋ) -- only Tamil needs the ௫ override; "
-          "the other 4 scripts already have a distinct independent-vowel letter:")
+    print("\nVocalic-ṛ (ऋ) -- only Tamil needs the ௫ override, in both the "
+          "independent and the matra position; the other 4 scripts have "
+          "dedicated letters for each:")
     for script in TARGET_SCRIPTS:
-        print(f"  {script:<10} RRiShi -> {itrans_to_script('RRiShi', script)}")
+        indep = itrans_to_script("RRiShi", script)
+        matra = itrans_to_script("kRRiShNa", script)
+        print(f"  {script:<10} RRiShi -> {indep:<8}  kRRiShNa -> {matra}")
 
     print("\nGeminated ga (ग्ग्) -- only Tamil collapses to ꣴ; "
           "the other 4 scripts render it as a normal, unambiguous conjunct:")
@@ -486,6 +531,22 @@ def run_demo() -> None:
     print("\nAnunasika-g marker 'g̃' (ग्ं) -- rendered natively in every script:")
     for script in TARGET_SCRIPTS:
         print(f"  {script:<10} sag\u0303ma -> {itrans_to_script('sag' + chr(0x0303) + 'ma', script)}")
+
+    print("\nLong (neḍil) e/o in Tamil -- Sanskrit has no short e/o, but Tamil "
+          "spells\nthe two differently, so every Tamil e/o is emitted long "
+          "however the ITRANS\ninput spelled it. The other four scripts follow "
+          "the input instead, so their\n'te' and 'tE' rows differ where "
+          "Tamil's agree:")
+    print(f"{'ITRANS':<10}" + "".join(f"{s:<14}" for s in TARGET_SCRIPTS))
+    for syl in ["te", "tE", "t^e", "to", "tO", "t^o", "E", "O", "ai", "au"]:
+        row = f"{syl:<10}"
+        for script in TARGET_SCRIPTS:
+            row += f"{itrans_to_script(syl, script):<14}"
+        print(row)
+    for a, b in (("dEva", "deva"), ("lOka", "loka"), ("kEna", "kena")):
+        ta, tb = itrans_to_script(a, "Tamil"), itrans_to_script(b, "Tamil")
+        print(f"  Tamil      {a:<8} -> {ta:<8} ({b} -> {tb}) "
+              f"{'same' if ta == tb else 'DIFFERENT'}")
 
     print("\nShort input spellings, accepted so that a missing 'h' does not "
           "leave a stray Latin letter in the output. Each short spelling gives "
@@ -754,8 +815,9 @@ def _build_parser() -> argparse.ArgumentParser:
             "Transliterate ITRANS (99 or 2003) text into Devanagari, Tamil, "
             "Telugu, Kannada, or Malayalam. Devanagari is the reference "
             "rendering and needs no special handling; Tamil output uses the "
-            "TamilSubScript convention plus custom overrides for independent "
-            "vocalic r, geminated ga, and anunasika-g."
+            "TamilSubScript convention plus custom overrides for vocalic r, "
+            "geminated ga, and anunasika-g, and emits e/o as the long nedil "
+            "vowels whichever ITRANS spelling the input used."
         ),
         epilog=_EPILOG,
         formatter_class=argparse.RawDescriptionHelpFormatter,

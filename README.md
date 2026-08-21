@@ -30,6 +30,7 @@ For a 60-second setup, see [QUICK_START.md](QUICK_START.md).
 - [Input conventions](#input-conventions)
 - [Vedic swaras](#vedic-swaras)
 - [How each script is handled](#how-each-script-is-handled)
+  - [Tamil e and o are always long](#tamil-e-and-o-are-always-long)
 - [The four custom overrides](#the-four-custom-overrides)
 - [Fonts](#fonts)
   - [The best font for each script](#the-best-font-for-each-script)
@@ -120,7 +121,7 @@ Single script (Tamil is the default):
 
 ```console
 $ python itrans2unicode.py "kR^iShNa"
-க்ருʼஷ்ண
+க்௫ஷ்ண
 
 $ python itrans2unicode.py -s Telugu "kR^iShNa"
 కృష్ణ
@@ -134,7 +135,7 @@ All five at once:
 ```console
 $ python itrans2unicode.py -a "saMskRRitam"
 Devanagari संस्कृतम्
-Tamil      ஸம்ʼஸ்க்ருʼதம்
+Tamil      ஸம்ʼஸ்க்௫தம்
 Telugu     సంస్కృతం
 Kannada    ಸಂಸ್ಕೃತಂ
 Malayalam  സംസ്കൃതം
@@ -202,7 +203,7 @@ output**:
 This is verified, not assumed — `--demo` includes an equivalence check:
 
 ```
-kRRiShNa     -> க்ருʼஷ்ண        |  kR^iShNa     -> க்ருʼஷ்ண         ✓ identical
+kRRiShNa     -> க்௫ஷ்ண          |  kR^iShNa     -> க்௫ஷ்ண           ✓ identical
 RRiShi       -> ௫ஷி             |  R^iShi       -> ௫ஷி              ✓ identical
 viShNu       -> விஷ்ணு          |  vishhNu      -> விஷ்ணு           ✓ identical
 ```
@@ -353,7 +354,8 @@ The Tamil script, by contrast, historically merged all four stops in a row into
 a single letter, since Tamil phonology doesn't distinguish them. Writing
 Sanskrit accurately in Tamil therefore needs the **numeric-subscript
 convention** (`aksharamukha`'s `TamilSubScript` post-option) plus three
-hand-built overrides.
+hand-built overrides. Tamil's vowels need one rule of their own as well — see
+[Tamil e and o are always long](#tamil-e-and-o-are-always-long) below.
 
 Subscript digits mark the members of each varga row that Tamil has no separate
 letter for:
@@ -369,23 +371,56 @@ letter for:
 The same `₂`/`₃`/`₄` pattern applies to the palatal, retroflex, dental, and
 labial rows. Run `--demo` for the complete five-row table.
 
+### Tamil e and o are always long
+
+Sanskrit has exactly one `e` and one `o`, and both are long. Devanagari's short
+`ऎ`/`ऒ` exist only as an add-on for writing Dravidian languages, so `ते` and
+`तॆ` are two spellings of the *same* Sanskrit syllable — there is nothing to
+choose between them. Tamil is not like that. Its short/long (kuṟil/neḍil)
+distinction is phonemic and changes the word: `தென்` *then* against `தே` *thē*.
+
+`aksharamukha` reads the ITRANS spellings as a contrast — `e`/`o` give the long
+`ே`/`ோ`, but `E`/`O` (and `^e`/`^o`) give the **short** `ெ`/`ொ`. Since ITRANS
+uses capitals for the long `A`/`I`/`U`, an e-text that writes `tE` for an
+ordinary long `e` is doing something natural, and would silently come out as a
+different Tamil syllable. Because no Sanskrit source can *need* the short
+vowel, Tamil output is lengthened unconditionally rather than guessed at:
+
+| ITRANS | Devanagari | Tamil | Telugu | Kannada | Malayalam |
+| --- | --- | --- | --- | --- | --- |
+| `te` | ते | தே | తే | ತೇ | തേ |
+| `tE` | तॆ | தே | తె | ತೆ | തെ |
+| `to` | तो | தோ | తో | ತೋ | തോ |
+| `tO` | तॊ | தோ | తొ | ತೊ | തൊ |
+
+Both the independent letters (`எ`→`ஏ`, `ஒ`→`ஓ`) and the vowel signs
+(`ெ`→`ே`, `ொ`→`ோ`) are mapped up, so `dEva` = `deva` = `தே₃வ` and
+`lOka` = `loka` = `லோக`. `ai` (`ஐ`) and `au` (`ஔ`) are single codepoints of
+their own and are never touched.
+
+Note that this is Tamil-only. Telugu, Kannada and Malayalam have the same
+short/long distinction, but they are left following the input spelling, as the
+`tE`/`tO` rows above show.
+
 ## The four custom overrides
 
 Three are Tamil-only; the fourth applies to every script.
 
-### 1. Independent vocalic ṛ (ऋ) → `௫`
+### 1. Vocalic ṛ (ऋ) → `௫`
 
-`aksharamukha` renders vocalic ṛ as `ருʼ` whether independent or a mātrā. Only
-the independent case is *not* preceded by a Tamil virama, which is how the
-script tells them apart. The independent form is replaced with `௫` (U+0BEB,
-Tamil digit five, repurposed).
+`aksharamukha` renders vocalic ṛ as the digraph `ருʼ` — literally `ru` plus a
+modifier apostrophe — in **both** positions: as the independent vowel
+(`RRiShi` → `ருʼஷி`) and as the mātrā on a consonant (`kRRiShNa` → `க்ருʼஷ்ண`).
+Both are replaced with the single glyph `௫` (U+0BEB, Tamil digit five,
+repurposed), so the mātrā keeps only its preceding virama.
 
 ```
-Tamil  RRiShi -> ௫ஷி    Devanagari  ऋषि    Telugu  ఋషి    Kannada  ಋಷಿ    Malayalam  ഋഷി
+independent   Tamil  RRiShi   -> ௫ஷி      Devanagari  ऋषि      Telugu  ఋషి      Kannada  ಋಷಿ      Malayalam  ഋഷി
+mātrā         Tamil  kRRiShNa -> க்௫ஷ்ண    Devanagari  कृष्ण    Telugu  కృష్ణ    Kannada  ಕೃಷ್ಣ    Malayalam  കൃഷ്ണ
 ```
 
-The other four scripts already have a distinct independent-vowel letter, so
-they need no override.
+The other four scripts have dedicated letters for both forms, so they need no
+override.
 
 ### 2. Geminated `ga` + `ga` (ग्ग्) → `ꣴ`
 
@@ -608,6 +643,14 @@ That was the pre-fix behaviour. Confirm you are running the current version —
 `python itrans2unicode.py -s Tamil "ga\_"` should print `க॒₃` (mark between the
 letter and the digit), not `க₃॒`. See
 [The one thing Tamil needs](#the-one-thing-tamil-needs).
+
+**I typed `tE` and Tamil gave me `தே`, not `தெ`**
+
+Intended. Sanskrit has no short e/o, and Tamil's short/long distinction is a
+real word-changing one, so Tamil output is always the long neḍil `ே`/`ோ`. See
+[Tamil e and o are always long](#tamil-e-and-o-are-always-long). If you are
+transliterating a Tamil-language text rather than Sanskrit and genuinely need
+the kuṟil, this is the wrong tool for that text.
 
 **A literal `S` used to appear in my output and now it's `ஷ`/`ష`**
 
